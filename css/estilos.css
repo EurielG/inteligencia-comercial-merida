@@ -148,6 +148,11 @@ a { color: inherit; }
 .resena { break-inside: avoid; border: 1px solid var(--linea); background: var(--papel); border-radius: 12px; padding: 12px; font-size: 14px; margin-bottom: 12px; }
 .resena .meta { font-size: 12px; color: var(--tinta-2); margin-bottom: 6px; }
 .resena mark { background: #f6d9a8; }
+.ej-conteo { font-size: 13px; color: var(--tinta-2); margin: 10px 2px 8px; min-height: 1em; }
+.ej-pag { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; font-size: 13px; color: var(--tinta-2); }
+.ej-pag[hidden] { display: none; }
+.ej-pag button { font: inherit; font-weight: 600; color: var(--tinta); background: var(--papel); border: 1px solid var(--linea); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+.ej-pag button:disabled { opacity: .4; cursor: default; }
 
 /* Explorador */
 .mapa-envoltura { position: relative; border-radius: var(--radio); overflow: hidden; border: 1px solid var(--linea); }

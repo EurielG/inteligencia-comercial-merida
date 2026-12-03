@@ -443,6 +443,20 @@ for (ind, s), g in rv[(rv['n_palabras'].between(6, 60))].groupby(['industria', '
         sent['ejemplos'].append({'industria': ind, 'sentimiento': s, 'negocio': x['negocio'] if isinstance(x['negocio'], str) else '',
                                  'texto': str(x['texto'])[:400]})
 
+# Todas las reseñas para el buscador de la página (sin autor): industria, sentimiento, negocio, estrellas y texto
+def todas_resenas(rv):
+    INDS_R = sorted(rv['industria'].unique())
+    filas = []
+    for _, x in rv.iterrows():
+        t = str(x['texto']).strip()
+        if not t or t == 'nan':
+            continue
+        filas.append([INDS_R.index(x['industria']), ORD.index(x['sentimiento']),
+                      x['negocio'] if isinstance(x['negocio'], str) else '',
+                      int(x['estrellas']) if pd.notna(x['estrellas']) else None, t[:1500]])
+    return {'industrias': INDS_R, 'sentimientos': ORD, 'filas': filas}
+json.dump(todas_resenas(rv), open(os.path.join(OUT, 'resenas.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+
 # Evidencia por tema: reseñas en español que mencionan el tema, positivas y negativas
 sent['evidencia'] = {}
 for ind, g in rv[(rv['idioma'] == 'es') & rv['n_palabras'].between(8, 70)].groupby('industria'):
@@ -492,7 +506,7 @@ json.dump(personas, open(os.path.join(OUT, 'personas.json'), 'w'), ensure_ascii=
 print('Personas:', [p['nombre'] for p in personas])
 
 # Copias en .js para que la página funcione también abriendo index.html con doble clic (sin servidor)
-for nombre, var in [('resultados.json', 'RESULTADOS'), ('negocios.json', 'NEGOCIOS'), ('agebs.geojson', 'AGEBS'), ('personas.json', 'PERSONAS'), ('cambios.json', 'CAMBIOS')]:
+for nombre, var in [('resultados.json', 'RESULTADOS'), ('negocios.json', 'NEGOCIOS'), ('agebs.geojson', 'AGEBS'), ('personas.json', 'PERSONAS'), ('cambios.json', 'CAMBIOS'), ('resenas.json', 'RESENAS')]:
     with open(os.path.join(OUT, nombre)) as f, open(os.path.join(OUT, nombre.split('.')[0] + '.js'), 'w') as g:
         g.write(f'window.{var} = ' + f.read() + ';\n')
 print('Archivos .js listos')

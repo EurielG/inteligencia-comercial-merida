@@ -268,15 +268,39 @@ function nube() {
 // Las reseñas se barajan una vez al cargar la página; al mostrarlas se intercalan por industria (fitness, mascotas, profesionales…)
 // para que el mosaico tenga las tres desde el inicio y no solo las primeras del archivo
 const barajar = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const EJ_GRUPOS = Object.fromEntries(INDS.map(i => [i, barajar(R.sentimiento.ejemplos.filter(e => e.industria === i))]));
+// Todas las reseñas (data/resenas.js): [industria, sentimiento, negocio, estrellas, texto]
+const RS = window.RESENAS;
+const sinAcento = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const RES_TODAS = RS.filas.map(f => ({ industria: RS.industrias[f[0]], sentimiento: RS.sentimientos[f[1]], negocio: f[2], estrellas: f[3], texto: f[4], plano: sinAcento(f[4]) }));
+const EJ_GRUPOS = Object.fromEntries(INDS.map(i => [i, barajar(RES_TODAS.filter(e => e.industria === i))]));
+const POR_PAG = 30;
+let pagEj = 0, ultimaBusqueda = '';
+// Resalta la búsqueda aunque el texto lleve acentos ("cobro" marca "cobró")
+const VARIANTES = { a: 'aáàä', e: 'eéèë', i: 'iíìï', o: 'oóòö', u: 'uúùü', n: 'nñ' };
+const regexBusqueda = q => new RegExp([...q].map(c => VARIANTES[c] ? `[${VARIANTES[c]}]` : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(''), 'gi');
 function ejemplos() {
-  const q = document.getElementById('buscar').value.trim().toLowerCase();
-  const grupos = sel.map(i => EJ_GRUPOS[i].filter(e => e.sentimiento === sentEj && (!q || e.texto.toLowerCase().includes(q))));
+  const q = sinAcento(document.getElementById('buscar').value.trim());
+  if (q !== ultimaBusqueda) { pagEj = 0; ultimaBusqueda = q; }
+  const grupos = sel.map(i => EJ_GRUPOS[i].filter(e => e.sentimiento === sentEj && (!q || e.plano.includes(q))));
   const lista = []; for (let k = 0; grupos.some(g => k < g.length); k++) grupos.forEach(g => { if (k < g.length) lista.push(g[k]); });
-  const marcar = t => (q ? esc(t).replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`) : esc(t));
-  document.getElementById('ejemplos').innerHTML = lista.length
-    ? lista.slice(0, 60).map(e => `<div class="resena"><div class="meta"><i class="punto ${ABR[e.industria]}"></i>${CORTO[e.industria]}${e.negocio ? ' · ' + esc(e.negocio) : ''}</div>${marcar(e.texto)}</div>`).join('')
+  const paginas = Math.max(1, Math.ceil(lista.length / POR_PAG));
+  pagEj = Math.min(pagEj, paginas - 1);
+  const re = q ? regexBusqueda(q) : null;
+  const marcar = t => (re ? esc(t).replace(re, m => `<mark>${m}</mark>`) : esc(t));
+  const estrellas = n => (n ? ` · ${'★'.repeat(n)}${'☆'.repeat(5 - n)}` : '');
+  const caja = document.getElementById('ejemplos');
+  caja.innerHTML = lista.length
+    ? lista.slice(pagEj * POR_PAG, (pagEj + 1) * POR_PAG).map(e => `<div class="resena"><div class="meta"><i class="punto ${ABR[e.industria]}"></i>${CORTO[e.industria]}${e.negocio ? ' · ' + esc(e.negocio) : ''}${estrellas(e.estrellas)}</div>${marcar(e.texto)}</div>`).join('')
     : '<p class="nota">No hay reseñas con esa palabra en esta selección.</p>';
+  caja.scrollTop = 0;
+  const tipo = { Negativo: 'quejas', Neutral: 'reseñas neutras', Positivo: 'elogios' }[sentEj];
+  document.getElementById('ej-conteo').textContent = lista.length
+    ? `${fmt(lista.length)} ${tipo}${q ? ' con “' + document.getElementById('buscar').value.trim() + '”' : ''} · mostrando ${fmt(pagEj * POR_PAG + 1)}–${fmt(Math.min(lista.length, (pagEj + 1) * POR_PAG))}`
+    : '';
+  document.getElementById('ej-pag').hidden = paginas < 2;
+  document.getElementById('ej-ant').disabled = pagEj === 0;
+  document.getElementById('ej-sig').disabled = pagEj >= paginas - 1;
+  document.getElementById('ej-num').textContent = `Página ${pagEj + 1} de ${fmt(paginas)}`;
 }
 
 /* ===================== 05 ÍNDICE DE POTENCIAL ===================== */
@@ -924,8 +948,10 @@ document.querySelectorAll('#seg-capa button').forEach(b => b.addEventListener('c
 document.querySelectorAll('#seg-nube button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('#seg-nube button').forEach(x => x.classList.toggle('on', x === b)); sentNube = b.dataset.s; nube(); }));
 document.querySelectorAll('#seg-ej button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('#seg-ej button').forEach(x => x.classList.toggle('on', x === b)); sentEj = b.dataset.s; ejemplos(); }));
+  document.querySelectorAll('#seg-ej button').forEach(x => x.classList.toggle('on', x === b)); sentEj = b.dataset.s; pagEj = 0; ejemplos(); }));
 document.getElementById('buscar').addEventListener('input', ejemplos);
+document.getElementById('ej-ant').addEventListener('click', () => { pagEj--; ejemplos(); });
+document.getElementById('ej-sig').addEventListener('click', () => { pagEj++; ejemplos(); });
 document.querySelectorAll('#m3-ind button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('#m3-ind button').forEach(x => x.classList.toggle('on', x === b)); m3Ind = b.dataset.i; pintar3d(); }));
 document.querySelectorAll('#m3-modo button').forEach(b => b.addEventListener('click', () => {
